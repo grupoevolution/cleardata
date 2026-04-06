@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Login — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'Geist',sans-serif;background:#080a0f;color:#eef0f8;min-height:100vh;display:flex;align-items:center;justify-content:center;}
+.bg{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 40%,rgba(99,102,241,.08),transparent 60%),radial-gradient(ellipse at 70% 70%,rgba(139,92,246,.06),transparent 60%);pointer-events:none;}
+.box{background:#0d1117;border:1px solid #232b42;border-radius:16px;padding:40px 36px;width:100%;max-width:380px;box-shadow:0 24px 64px rgba(0,0,0,.4);}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:32px;justify-content:center;}
+.logo-mark{width:36px;height:36px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;box-shadow:0 0 20px rgba(99,102,241,.4);}
+.logo-text{font-size:16px;font-weight:700;letter-spacing:-.3px;}
+.logo-text em{color:#4a5578;font-style:normal;font-size:11px;font-weight:400;margin-left:3px;}
+h2{font-size:20px;font-weight:700;margin-bottom:6px;}
+.sub{font-size:13px;color:#4a5578;margin-bottom:28px;}
+.fg{margin-bottom:14px;}
+.fg label{display:block;font-size:11px;font-weight:700;color:#4a5578;text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px;}
+.fg input{width:100%;background:#111520;border:1px solid #232b42;border-radius:8px;padding:10px 14px;font-size:13.5px;color:#eef0f8;font-family:inherit;outline:none;transition:all .15s;}
+.fg input:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.1);}
+.btn{width:100%;height:42px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;border-radius:8px;color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .15s;box-shadow:0 4px 16px rgba(99,102,241,.3);margin-top:6px;}
+.btn:hover{opacity:.88;}
+.err{font-size:12.5px;color:#f43f5e;margin-top:10px;text-align:center;min-height:20px;}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="box">
+  <div class="logo">
+    <div class="logo-mark">P</div>
+    <span class="logo-text">Performance <em>v2</em></span>
+  </div>
+  <h2>Entrar</h2>
+  <p class="sub">Acesse o painel de desempenho</p>
+  <div class="fg"><label>E-mail</label><input type="text" id="email" placeholder="admin@dashboard.com" autocomplete="username"></div>
+  <div class="fg"><label>Senha</label><input type="password" id="senha" placeholder="••••••••" autocomplete="current-password"></div>
+  <button class="btn" id="btn-login">Entrar</button>
+  <p class="err" id="err"></p>
+</div>
+<script>
+async function login() {
+  const email = document.getElementById('email').value.trim();
+  const senha = document.getElementById('senha').value;
+  const err   = document.getElementById('err');
+  const btn   = document.getElementById('btn-login');
+  err.textContent = '';
+  if (!email||!senha) { err.textContent='Preencha e-mail e senha'; return; }
+  btn.textContent = 'Entrando...'; btn.disabled = true;
+  try {
+    const r = await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,senha})});
+    const d = await r.json();
+    if (!r.ok) { err.textContent = d.erro||'Credenciais inválidas'; btn.textContent='Entrar'; btn.disabled=false; return; }
+    localStorage.setItem('dash_token', d.token);
+    localStorage.setItem('dash_admin', JSON.stringify(d.admin));
+    window.location.href='/';
+  } catch { err.textContent='Erro de conexão'; btn.textContent='Entrar'; btn.disabled=false; }
+}
+document.getElementById('btn-login').addEventListener('click', login);
+document.addEventListener('keydown', e => { if(e.key==='Enter') login(); });
+</script>
+</body>
+</html>

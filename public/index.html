@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Dashboard — Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/css/dash.css">
+</head>
+<body>
+<div class="topbar">
+  <button class="hamburger" onclick="toggleSidebar()" aria-label="Menu">
+    <i class="fas fa-bars"></i>
+  </button>
+  <div class="topbar-logo">
+    <div class="logo-mark"><i class="fas fa-chart-simple" style="font-size:12px;"></i></div>
+    <span class="logo-name">Performance <em>v2</em></span>
+  </div>
+  <div class="topbar-filters">
+    <div class="f-group">
+      <span class="f-label">Período</span>
+      <select class="f-select" id="f-periodo" onchange="applyFilters()">
+        <option value="hoje">Hoje</option>
+        <option value="7d">7 dias</option>
+        <option value="15d">15 dias</option>
+        <option value="30d" selected>30 dias</option>
+        <option value="60d">60 dias</option>
+        <option value="90d">90 dias</option>
+        <option value="mes_atual">Mês atual</option>
+        <option value="custom">Personalizado</option>
+      </select>
+    </div>
+    <div id="custom-dates" style="display:none;gap:4px;align-items:center;">
+      <input type="date" id="f-data-ini" style="background:var(--bg3);border:1px solid var(--b0);border-radius:var(--rs);padding:4px 8px;font-size:12px;color:var(--t0);font-family:inherit;outline:none;height:28px;">
+      <span style="color:var(--t2);font-size:11px;">até</span>
+      <input type="date" id="f-data-fim" style="background:var(--bg3);border:1px solid var(--b0);border-radius:var(--rs);padding:4px 8px;font-size:12px;color:var(--t0);font-family:inherit;outline:none;height:28px;">
+    </div>
+    <div class="f-div"></div>
+    <div class="f-group">
+      <span class="f-label">Plataforma</span>
+      <select class="f-select" id="f-plataforma" onchange="applyFilters()">
+        <option value="">Todas</option>
+        <option value="kiwify">Kiwify</option>
+        <option value="ticto">Ticto</option>
+        <option value="lastlink">Lastlink</option>
+        <option value="importacao">Importação</option>
+      </select>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span class="upd-badge"><span class="upd-dot"></span><span id="upd-text">—</span></span>
+    <button class="btn btn-ghost btn-sm" onclick="applyFilters()"><i class="fas fa-rotate"></i></button>
+    <button class="btn btn-ghost btn-sm" onclick="logout()"><i class="fas fa-right-from-bracket"></i></button>
+  </div>
+</div>
+<div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+<div class="body-wrap">
+<aside class="sidebar">
+  <div class="nav-section">Visão Geral</div>
+  <div class="nav-item active" onclick="goPage('resumo',this)"><i class="fas fa-grid-2"></i> Resumo</div>
+  <div class="nav-item" onclick="goPage('categorias-detalhe',this)"><i class="fas fa-chart-pie"></i> Por Categoria</div>
+  <div class="nav-section">Vendas</div>
+  <div class="nav-item" onclick="goPage('comercial',this)"><i class="fas fa-users"></i> Comercial</div>
+  <div class="nav-item" onclick="goPage('afiliados',this)"><i class="fas fa-handshake"></i> Afiliados</div>
+  <div class="nav-item" onclick="goPage('vendas-lista',this)"><i class="fas fa-list"></i> Todas as Vendas</div>
+  <div class="nav-section">Tráfego</div>
+  <div class="nav-item" onclick="goPage('gastos',this)"><i class="fas fa-rectangle-ad"></i> Gastos com Ads</div>
+  <div class="nav-item" onclick="goPage('webhooks',this)"><i class="fas fa-plug"></i> Integrações</div>
+  <div class="nav-section">Configuração</div>
+  <div class="nav-item" onclick="goPage('cfg-canais',this)"><i class="fas fa-sitemap"></i> Categorias & Canais</div>
+  <div class="nav-item" onclick="goPage('importar',this)"><i class="fas fa-file-arrow-up"></i> Importar CSV</div>
+  <div class="nav-item" onclick="goPage('cfg-admins',this)"><i class="fas fa-shield-halved"></i> Admins</div>
+  <div class="sidebar-bottom">
+    <div class="user-row">
+      <div class="u-av" id="u-av">AD</div>
+      <div><div class="u-name" id="u-nome">Admin</div><div class="u-role">Administrador</div></div>
+    </div>
+  </div>
+</aside>
+<main class="main">
+
+<!-- RESUMO -->
+<div class="page active" id="pg-resumo">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px;">
+    <div>
+      <h1 style="font-size:18px;font-weight:700;">Visão Geral</h1>
+      <p style="font-size:12px;color:var(--t2);margin-top:3px;" id="resumo-periodo">Carregando...</p>
+    </div>
+    <button class="btn btn-ghost btn-sm" onclick="goPage('gastos',null);openModalGasto()"><i class="fas fa-plus"></i> Registrar Gasto</button>
+  </div>
+
+  <!-- KPIs principais -->
+  <div class="kpi-grid kpi-4" id="kpi-main" style="margin-bottom:10px;"></div>
+  <div class="kpi-grid kpi-4" id="kpi-sec" style="margin-bottom:16px;"></div>
+
+  <!-- Gráfico unificado + plataformas -->
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-h">
+      <span class="card-title">Faturamento Diário</span>
+      <div style="display:flex;gap:6px;align-items:center;" id="resumo-plat-badges"></div>
+    </div>
+    <div style="display:flex;gap:0;flex-wrap:wrap;">
+      <!-- Gráfico -->
+      <div style="flex:1;min-width:0;padding:16px 16px 8px;">
+        <div class="ch ch-220"><canvas id="c-unificado"></canvas></div>
+      </div>
+      <!-- Cards por plataforma (lateral no desktop, abaixo no mobile) -->
+      <div id="plat-sidebar" style="width:180px;border-left:1px solid var(--b0);padding:14px 12px;display:flex;flex-direction:column;gap:8px;flex-shrink:0;"></div>
+    </div>
+  </div>
+
+  <!-- Canais + Pizza lado a lado -->
+  <div class="g21" style="margin-bottom:14px;">
+    <div class="card">
+      <div class="card-h">
+        <span class="card-title">Resultado por Canal de Venda</span>
+        <span style="font-size:11.5px;color:var(--t2);" id="resumo-total-ofertas"></span>
+      </div>
+      <div class="tbl-wrap" id="tabela-ofertas"><div class="loading-sm">Carregando...</div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="card-title">Por Categoria</span></div>
+      <div class="card-b" style="display:flex;align-items:center;justify-content:center;min-height:200px;">
+        <canvas id="c-pizza"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Método de pagamento + Order Bump -->
+  <div class="g2" style="margin-bottom:14px;">
+    <div class="card">
+      <div class="card-h"><span class="card-title">Método de Pagamento</span></div>
+      <div style="display:flex;align-items:center;gap:16px;padding:14px 18px;flex-wrap:wrap;">
+        <div style="width:130px;height:130px;flex-shrink:0;"><canvas id="c-metodo"></canvas></div>
+        <div id="metodo-lista" style="flex:1;display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="card-title">Conversão Order Bump</span></div>
+      <div class="card-b" id="ob-stats">
+        <div class="loading-sm">Carregando...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- POR CATEGORIA -->
+<div class="page" id="pg-categorias-detalhe">
+  <div style="margin-bottom:18px;"><h1 style="font-size:18px;font-weight:700;">Análise por Categoria</h1></div>
+  <div class="kpi-grid kpi-4" id="kpi-cat-top" style="margin-bottom:16px;"></div>
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-h"><span class="card-title">Evolução Diária por Canal</span></div>
+    <div class="card-b"><div class="ch ch-240"><canvas id="c-cat-linha"></canvas></div></div>
+  </div>
+  <div class="card">
+    <div class="card-h"><span class="card-title">Ranking por Canal</span></div>
+    <div style="overflow-x:auto;" id="tabela-cat-detalhe"></div>
+  </div>
+</div>
+
+<!-- COMERCIAL -->
+<div class="page" id="pg-comercial">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <h1 style="font-size:18px;font-weight:700;">Comercial</h1>
+    <button class="btn btn-acc btn-sm" onclick="goPage('cfg-vendedores',null)"><i class="fas fa-plus"></i> Gerenciar Vendedores</button>
+  </div>
+  <div class="kpi-grid kpi-4" id="kpi-comercial" style="margin-bottom:16px;"></div>
+  <div class="card">
+    <div class="card-h"><span class="card-title">Ranking de Vendedores</span></div>
+    <div style="overflow-x:auto;" id="tabela-comercial"><div class="loading-sm">Carregando...</div></div>
+  </div>
+</div>
+
+<!-- AFILIADOS -->
+<div class="page" id="pg-afiliados">
+  <div style="margin-bottom:18px;"><h1 style="font-size:18px;font-weight:700;">Afiliados</h1></div>
+  <div class="kpi-grid kpi-4" id="kpi-afiliados" style="margin-bottom:16px;"></div>
+  <div class="card">
+    <div class="card-h"><span class="card-title">Ranking de Afiliados</span></div>
+    <div style="overflow-x:auto;" id="tabela-afiliados"><div class="loading-sm">Carregando...</div></div>
+  </div>
+</div>
+
+<!-- VENDAS LISTA -->
+<div class="page" id="pg-vendas-lista"><div class="loading-sm">Carregando...</div></div>
+
+<!-- GASTOS -->
+<div class="page" id="pg-gastos">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:8px;">
+    <h1 style="font-size:18px;font-weight:700;">Gastos com Anúncios</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-ghost btn-sm" onclick="openModal('modal-import-ads')"><i class="fas fa-file-arrow-up"></i> Importar CSV</button>
+      <button class="btn btn-ghost btn-sm" onclick="openModal_sync_ads_preenche()"><i class="fas fa-rotate"></i> Sincronizar Contas</button>
+      <button class="btn btn-acc btn-sm" onclick="openModalGasto()"><i class="fas fa-plus"></i> Lançamento Manual</button>
+    </div>
+  </div>
+  <div class="kpi-grid kpi-4" id="kpi-gastos" style="margin-bottom:16px;"></div>
+  <div class="g2" style="margin-bottom:14px;">
+    <div class="card"><div class="card-h"><span class="card-title">Por Fonte</span></div><div class="card-b"><div class="ch ch-200"><canvas id="c-gastos-fonte"></canvas></div></div></div>
+    <div class="card">
+      <div class="card-h"><span class="card-title">Histórico de Lançamentos</span></div>
+      <div class="tbl-wrap" id="tabela-gastos"><div class="loading-sm">Carregando...</div></div>
+    </div>
+  </div>
+
+  <!-- Contas de anúncio integradas -->
+  <div class="card" style="margin-top:8px;">
+    <div class="card-h" style="justify-content:space-between;">
+      <span class="card-title"><i class="fas fa-circle-nodes" style="margin-right:6px;color:var(--acc);"></i>Contas Meta Ads conectadas</span>
+      <button class="btn btn-acc btn-sm" onclick="openModal_add_conta_preenche()"><i class="fas fa-plus"></i> Conectar Conta</button>
+    </div>
+    <div class="card-b" id="lista-contas-ads"><div class="loading-sm">Carregando...</div></div>
+  </div>
+</div>
+
+<!-- WEBHOOKS -->
+<div class="page" id="pg-webhooks">
+  <div style="margin-bottom:18px;"><h1 style="font-size:18px;font-weight:700;">Integrações & Webhooks</h1></div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;" id="wh-cards"></div>
+</div>
+
+<!-- CFG CANAIS (nova tela de categorias + ofertas + planos) -->
+<div class="page" id="pg-cfg-canais">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <div>
+      <h1 style="font-size:18px;font-weight:700;">Categorias & Canais de Venda</h1>
+      <p style="font-size:12.5px;color:var(--t2);margin-top:3px;">Cadastre os produtos-pai por categoria e os planos específicos</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-ghost btn-sm" onclick="openModal('modal-oferta')"><i class="fas fa-folder-plus"></i> Novo Produto</button>
+      <button class="btn btn-acc btn-sm" onclick="openModal('modal-plano')"><i class="fas fa-plus"></i> Novo Plano</button>
+    </div>
+  </div>
+  <div id="cfg-canais-corpo"><div class="loading-sm">Carregando...</div></div>
+</div>
+
+<!-- CFG VENDEDORES -->
+<div class="page" id="pg-cfg-vendedores">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <h1 style="font-size:18px;font-weight:700;">Vendedores</h1>
+    <button class="btn btn-acc btn-sm" onclick="abrirModalVendedor()"><i class="fas fa-plus"></i> Novo Vendedor</button>
+  </div>
+  <div class="card"><div style="overflow-x:auto;" id="tabela-cfg-vendedores"><div class="loading-sm">Carregando...</div></div></div>
+</div>
+
+<!-- IMPORTAR CSV -->
+<div class="page" id="pg-importar">
+  <div style="margin-bottom:18px;">
+    <h1 style="font-size:18px;font-weight:700;">Importar Dados Retroativos</h1>
+    <p style="font-size:12.5px;color:var(--t2);margin-top:3px;">Envie um CSV com vendas de meses anteriores</p>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="card-h"><span class="card-title">Upload de CSV</span></div>
+      <div class="card-b">
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('csv-input').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleDrop(event)">
+          <i class="fas fa-file-arrow-up" style="font-size:28px;color:var(--acc);margin-bottom:12px;display:block;"></i>
+          <div style="font-size:14px;font-weight:600;margin-bottom:6px;">Arraste o arquivo aqui ou clique para selecionar</div>
+          <div style="font-size:12px;color:var(--t2);">CSV ou XLSX · Máximo 15MB</div>
+        </div>
+        <input type="file" id="csv-input" accept=".csv,.xlsx,.xls" style="display:none" onchange="uploadCSV(this.files[0])">
+        <div id="upload-status" style="margin-top:14px;display:none;">
+          <div class="pb"><div class="pb-fill" id="upload-progress" style="width:0%"></div></div>
+          <p style="font-size:12px;color:var(--t2);margin-top:6px;" id="upload-msg"></p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="card-title">Formatos Reconhecidos</span></div>
+      <div class="card-b">
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:var(--bg3);border:1px solid rgba(34,211,164,.2);border-radius:8px;padding:12px;">
+            <div style="font-size:12px;font-weight:700;color:var(--up);margin-bottom:6px;"><i class="fas fa-circle-check" style="margin-right:5px;"></i>Kiwify — exportação nativa CSV</div>
+            <div style="font-size:11.5px;color:var(--t2);">Identificação pelo <strong>nome do produto</strong> (campo cod_kiwify)</div>
+          </div>
+          <div style="background:var(--bg3);border:1px solid rgba(244,63,94,.2);border-radius:8px;padding:12px;">
+            <div style="font-size:12px;font-weight:700;color:var(--dn);margin-bottom:6px;"><i class="fas fa-circle-check" style="margin-right:5px;"></i>Ticto — exportação nativa CSV</div>
+            <div style="font-size:11.5px;color:var(--t2);">Identificação pelo <strong>código da oferta</strong> (campo cod_ticto)</div>
+          </div>
+          <div style="background:var(--bg3);border:1px solid rgba(168,85,247,.2);border-radius:8px;padding:12px;">
+            <div style="font-size:12px;font-weight:700;color:#a855f7;margin-bottom:6px;"><i class="fas fa-circle-check" style="margin-right:5px;"></i>Lastlink — exportação nativa XLSX</div>
+            <div style="font-size:11.5px;color:var(--t2);">Identificação pelo <strong>nome do produto</strong> (campo cod_lastlink)</div>
+          </div>
+          <div style="padding:10px 13px;background:var(--acc3);border-radius:7px;font-size:12px;color:var(--acc);border:1px solid var(--b1);">
+            <i class="fas fa-circle-info" style="margin-right:6px;"></i>
+            Cadastre os produtos e planos em <strong>Configuração → Categorias & Canais</strong> antes de importar para melhor mapeamento.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:14px;">
+    <div class="card-h">
+      <span class="card-title">Remapear Vendas</span>
+    </div>
+    <div class="card-b">
+      <p style="font-size:13px;color:var(--t1);margin-bottom:14px;">
+        Se você cadastrou novos produtos depois de já ter importado CSVs, use esta opção para reclassificar as vendas que ficaram <strong style="color:var(--yn);">Sem canal</strong>.
+      </p>
+      <button class="btn btn-acc" onclick="remapearVendas()" id="btn-remapear">
+        <i class="fas fa-rotate"></i> Remapear vendas sem categoria
+      </button>
+      <p id="remapear-msg" style="font-size:12.5px;margin-top:10px;"></p>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-h"><span class="card-title">Histórico de Importações</span></div>
+    <div style="overflow-x:auto;" id="tabela-importacoes"><div class="loading-sm">Carregando...</div></div>
+  </div>
+</div>
+
+<!-- CFG ADMINS -->
+<div class="page" id="pg-cfg-admins">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;">
+    <h1 style="font-size:18px;font-weight:700;">Administradores</h1>
+    <button class="btn btn-acc btn-sm" onclick="openModal('modal-admin')"><i class="fas fa-plus"></i> Novo Admin</button>
+  </div>
+  <div class="card"><div style="overflow-x:auto;" id="tabela-admins"><div class="loading-sm">Carregando...</div></div></div>
+</div>
+
+</main>
+</div>
+
+<!-- MODAL OFERTA (produto-pai) -->
+<div class="modal-overlay" id="modal-oferta" onclick="closeOuter(event,'modal-oferta')">
+  <div class="modal">
+    <div class="modal-h"><span class="modal-title" id="oferta-modal-title">Novo Produto</span><button class="modal-close" onclick="closeModal('modal-oferta')"><i class="fas fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <input type="hidden" id="of_id">
+      <div class="form-grid-2">
+        <div class="fg" style="grid-column:1/-1">
+          <label>Nome do Produto</label>
+          <input type="text" id="of_nome" placeholder="Ex: TT Shop IA - C" autocomplete="off">
+        </div>
+        <div class="fg">
+          <label>Categoria</label>
+          <select id="of_categoria_id"><option value="">Selecione...</option></select>
+        </div>
+        <div class="fg">
+          <label>Descrição (opcional)</label>
+          <input type="text" id="of_desc" placeholder="Descrição" autocomplete="off">
+        </div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--b0);border-radius:9px;padding:16px;margin-bottom:14px;">
+        <p style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:14px;"><i class="fas fa-link" style="color:var(--acc);margin-right:6px;"></i>Código do Produto nas Plataformas</p>
+        <div class="form-grid-3">
+          <div class="fg">
+            <label style="color:var(--up);">Kiwify</label>
+            <input type="text" id="of_kiwify" placeholder="Nome exato do produto" autocomplete="off">
+            <span style="font-size:10px;color:var(--t2);margin-top:2px;">Nome exato do produto</span>
+          </div>
+          <div class="fg">
+            <label style="color:var(--dn);">Ticto</label>
+            <input type="text" id="of_ticto" placeholder="Ex: 106914" autocomplete="off">
+            <span style="font-size:10px;color:var(--t2);margin-top:2px;">ID do produto (ex: 106914)</span>
+          </div>
+          <div class="fg">
+            <label style="color:#a855f7;">Lastlink</label>
+            <input type="text" id="of_lastlink" placeholder="Nome exato do produto" autocomplete="off">
+            <span style="font-size:10px;color:var(--t2);margin-top:2px;">Nome exato do produto</span>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-oferta')">Cancelar</button>
+        <button type="button" class="btn btn-acc" id="btn-salvar-oferta"><i class="fas fa-save"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PLANO (canal específico) -->
+<div class="modal-overlay" id="modal-plano" onclick="closeOuter(event,'modal-plano')">
+  <div class="modal">
+    <div class="modal-h"><span class="modal-title" id="plano-modal-title">Novo Plano / Canal</span><button class="modal-close" onclick="closeModal('modal-plano')"><i class="fas fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <input type="hidden" id="pl_id">
+      <div class="form-grid-2">
+        <div class="fg" style="grid-column:1/-1">
+          <label>Nome do Canal</label>
+          <input type="text" id="pl_nome" placeholder="Ex: Bio Instagram 197" autocomplete="off">
+        </div>
+        <div class="fg" style="grid-column:1/-1">
+          <label>Produto pai</label>
+          <select id="pl_oferta_id"><option value="">Selecione o produto...</option></select>
+        </div>
+        <div class="fg" style="grid-column:1/-1">
+          <label>Descrição (opcional)</label>
+          <input type="text" id="pl_desc" placeholder="Descrição" autocomplete="off">
+        </div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--b0);border-radius:9px;padding:16px;margin-bottom:14px;">
+        <p style="font-size:12px;font-weight:700;color:var(--t1);margin-bottom:14px;"><i class="fas fa-link" style="color:var(--acc);margin-right:6px;"></i>Código do Plano na Ticto</p>
+        <div style="background:var(--acc3);border:1px solid var(--b1);border-radius:7px;padding:9px 12px;font-size:12px;color:var(--t1);margin-bottom:12px;">
+          Planos são exclusivos da Ticto — identificados pelo <strong style="color:var(--acc);">Código da Oferta</strong> (ex: OA546742D).
+          Na Kiwify, use o campo <strong>Código do Produto</strong> no cadastro do Produto-pai.
+        </div>
+        <div class="fg">
+          <label style="color:var(--dn);">Código da Oferta (Ticto)</label>
+          <input type="text" id="pl_ticto" placeholder="Ex: OA546742D" autocomplete="off">
+          <span style="font-size:10px;color:var(--t2);margin-top:2px;">Encontre em: Ticto → Produto → Planos → Código da Oferta</span>
+        </div>
+        <input type="hidden" id="pl_kiwify" value="">
+        <input type="hidden" id="pl_lastlink" value="">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-plano')">Cancelar</button>
+        <button type="button" class="btn btn-acc" id="btn-salvar-plano"><i class="fas fa-save"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VENDEDOR -->
+<div class="modal-overlay" id="modal-vendedor" onclick="closeOuter(event,'modal-vendedor')">
+  <div class="modal">
+    <div class="modal-h"><span class="modal-title">Vendedor / Comercial</span><button class="modal-close" onclick="closeModal('modal-vendedor')"><i class="fas fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="form-grid-2">
+        <div class="fg"><label>Nome</label><input type="text" id="vd_nome" placeholder="Lucas Moreira" autocomplete="off"></div>
+        <div class="fg"><label>E-mail</label><input type="text" id="vd_email" placeholder="lucas@equipe.com" autocomplete="off"></div>
+        <div class="fg"><label>Telefone</label><input type="text" id="vd_fone" placeholder="(11) 99999-9999" autocomplete="off"></div>
+        <div class="fg"><label>PIN <span style="color:var(--t2);font-weight:400;">(padrão: 1234)</span></label><input type="text" id="vd_pin" placeholder="1234" maxlength="8" autocomplete="off"></div>
+      </div>
+      <div style="background:var(--bg3);border:1px solid var(--b0);border-radius:7px;padding:10px 13px;font-size:12px;color:var(--t2);margin-bottom:14px;">
+        <i class="fas fa-link" style="color:var(--acc);margin-right:5px;"></i>
+        Link gerado: <strong style="color:var(--acc);" id="v-slug-preview">site.com/nome</strong>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('modal-vendedor')">Cancelar</button>
+        <button type="button" class="btn btn-acc" id="btn-salvar-vendedor"><i class="fas fa-save"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL IMPORTAR ADS CSV -->
+<div class="modal-overlay" id="modal-import-ads" onclick="closeOuter(event,'modal-import-ads')">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-h">
+      <span class="modal-title">Importar CSV do Meta Ads</span>
+      <button class="modal-close" onclick="closeModal('modal-import-ads')"><i class="fas fa-xmark"></i></button>
+    </div>
+    <div class="modal-b">
+      <div style="background:var(--bg3);border:1px solid var(--b0);border-radius:8px;padding:12px 14px;margin-bottom:14px;font-size:12.5px;color:var(--t1);">
+        <i class="fas fa-circle-info" style="color:var(--acc);margin-right:6px;"></i>
+        Exporte do Meta Ads em <strong>CSV</strong> com colunas de <strong>Data</strong> e <strong>Quantia gasta</strong>. Os valores em USD serão convertidos para BRL automaticamente.
+      </div>
+      <div class="fg">
+        <label>Fonte</label>
+        <select id="ads-fonte">
+          <option value="meta">Meta Ads (Campanhas)</option>
+          <option value="promover">Promover (Impulsionar)</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Arquivo CSV</label>
+        <div class="upload-zone" id="ads-upload-zone" onclick="document.getElementById('ads-csv-input').click()" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="handleAdsDrop(event)" style="padding:20px;">
+          <i class="fas fa-file-csv" style="font-size:24px;color:var(--acc);margin-bottom:8px;display:block;"></i>
+          <div style="font-size:13px;font-weight:500;">Clique ou arraste o CSV aqui</div>
+        </div>
+        <input type="file" id="ads-csv-input" accept=".csv" style="display:none" onchange="carregarAdsCSV(this.files[0])">
+      </div>
+      <div id="ads-preview" style="display:none;margin-bottom:12px;">
+        <div style="font-size:11.5px;color:var(--t2);margin-bottom:6px;" id="ads-preview-info"></div>
+        <div style="background:var(--bg3);border:1px solid var(--b0);border-radius:6px;padding:10px;font-size:11px;font-family:'Geist Mono',monospace;max-height:120px;overflow-y:auto;color:var(--t1);" id="ads-preview-txt"></div>
+      </div>
+      <div id="ads-msg" style="font-size:12.5px;margin-bottom:10px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-import-ads')">Cancelar</button>
+        <button class="btn btn-acc" id="btn-importar-ads" disabled onclick="importarAdsCSV()"><i class="fas fa-file-arrow-up"></i> Importar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL CONECTAR CONTA ADS -->
+<div class="modal-overlay" id="modal-add-conta-ads" onclick="closeOuter(event,'modal-add-conta-ads')">
+  <div class="modal">
+    <div class="modal-h"><span id="modal-conta-ads-titulo">Conectar Conta Meta Ads</span><button class="modal-close" onclick="closeModal('modal-add-conta-ads')">×</button></div>
+    <input type="hidden" id="conta-ads-id">
+    <div class="fg"><label>Apelido da conta</label><input type="text" id="conta-ads-apelido" placeholder="Ex: BM Principal, BM Nathan..."></div>
+    <div class="fg">
+      <label>Ad Account ID</label>
+      <input type="text" id="conta-ads-account-id" placeholder="Ex: 123456789012345">
+      <div style="font-size:11px;color:var(--t2);margin-top:4px;">No Meta Ads Manager → Configurações da conta → ID da conta (somente os números)</div>
+    </div>
+    <div class="fg">
+      <label>Access Token (Long-Lived)</label>
+      <input type="password" id="conta-ads-token" placeholder="EAAxxxxxxxxx...">
+      <div style="font-size:11px;color:var(--t2);margin-top:4px;">Use um <strong>System User Token</strong> de nível de anunciante ou token de longa duração. Tokens curtos expiram em 1h.</div>
+    </div>
+    <div id="conta-ads-msg" style="font-size:12px;margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-conta-ads')">Cancelar</button>
+      <button class="btn btn-ghost btn-sm" onclick="testarContaAds()" id="btn-testar-conta"><i class="fas fa-plug"></i> Testar</button>
+      <button class="btn btn-acc" onclick="salvarContaAds()"><i class="fas fa-floppy-disk"></i> Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL SINCRONIZAR ADS -->
+<div class="modal-overlay" id="modal-sync-ads" onclick="closeOuter(event,'modal-sync-ads')">
+  <div class="modal">
+    <div class="modal-h"><span>Sincronizar Gastos com Ads</span><button class="modal-close" onclick="closeModal('modal-sync-ads')">×</button></div>
+    <p style="font-size:12.5px;color:var(--t2);margin-bottom:14px;">Busca os gastos por campanha direto da Meta Ads API para o período selecionado.</p>
+    <div class="g2" style="gap:10px;margin-bottom:14px;">
+      <div class="fg"><label>Data início</label><input type="date" id="sync-data-ini"></div>
+      <div class="fg"><label>Data fim</label><input type="date" id="sync-data-fim"></div>
+    </div>
+    <div class="fg" style="margin-bottom:14px;">
+      <label>Conta</label>
+      <select id="sync-conta-id">
+        <option value="all">Todas as contas ativas</option>
+      </select>
+    </div>
+    <div id="sync-ads-resultado" style="font-size:12.5px;margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn btn-ghost" onclick="closeModal('modal-sync-ads')">Fechar</button>
+      <button class="btn btn-acc" id="btn-sync-ads" onclick="executarSyncAds()"><i class="fas fa-rotate"></i> Sincronizar</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL GASTO -->
+<div class="modal-overlay" id="modal-gasto" onclick="closeOuter(event,'modal-gasto')">
+  <div class="modal">
+    <div class="modal-h"><span class="modal-title">Registrar Gasto com Anúncios</span><button class="modal-close" onclick="closeModal('modal-gasto')"><i class="fas fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="fg"><label>Fonte</label>
+        <select id="g-fonte">
+          <option value="meta">Meta Ads</option>
+          <option value="promover">Promover</option>
+          <option value="google">Google Ads</option>
+          <option value="tiktok">TikTok Ads</option>
+          <option value="outros">Outros</option>
+        </select>
+      </div>
+      <div class="form-grid-2">
+        <div class="fg"><label>Data Início</label><input type="date" id="g-data-ini"></div>
+        <div class="fg"><label>Data Fim</label><input type="date" id="g-data-fim"></div>
+      </div>
+      <div class="fg"><label>Valor Total (R$)</label><input type="number" id="g-valor" placeholder="0.00" step="0.01" min="0"></div>
+      <div style="background:var(--bg3);border:1px solid var(--b0);border-radius:7px;padding:9px 12px;font-size:12px;color:var(--t2);margin-bottom:14px;">
+        <i class="fas fa-circle-info" style="color:var(--acc);margin-right:5px;"></i>
+        Coloque o valor total gasto no período selecionado.
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-gasto')">Cancelar</button>
+        <button class="btn btn-acc" onclick="salvarGasto()"><i class="fas fa-save"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ADMIN -->
+<div class="modal-overlay" id="modal-admin" onclick="closeOuter(event,'modal-admin')">
+  <div class="modal">
+    <div class="modal-h"><span class="modal-title">Novo Administrador</span><button class="modal-close" onclick="closeModal('modal-admin')"><i class="fas fa-xmark"></i></button></div>
+    <div class="modal-b">
+      <div class="fg"><label>Nome</label><input type="text" id="aa-nome"></div>
+      <div class="fg"><label>E-mail</label><input type="text" id="aa-email" autocomplete="off"></div>
+      <div class="fg"><label>Senha</label><input type="password" id="aa-senha"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn btn-ghost" onclick="closeModal('modal-admin')">Cancelar</button>
+        <button class="btn btn-acc" onclick="salvarAdmin()"><i class="fas fa-save"></i> Salvar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="/js/dash.js"></script>
+</body>
+</html>
